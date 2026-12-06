@@ -1,0 +1,22 @@
+# Dependencies
+node_modules/
+
+# Build and release output
+dist/
+build/
+coverage/
+*.zip
+*.tsbuildinfo
+
+# Logs
+*.log
+
+# Local environment
+.env
+.env.*
+!.env.example
+
+# OS and editor
+.DS_Store
+Thumbs.db
+*.swp
