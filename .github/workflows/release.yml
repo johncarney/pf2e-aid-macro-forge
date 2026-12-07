@@ -1,0 +1,46 @@
+name: Release
+
+# Pushing a version tag, such as v0.1.0, builds the module and publishes it as a GitHub release with module.zip and
+# module.json attached. The manifest's "manifest" link points at the latest release's module.json.
+
+on:
+  push:
+    tags: ["v*.*.*"]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: pnpm/action-setup@v6
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      - run: pnpm lint
+
+      - run: pnpm typecheck
+
+      - run: pnpm test
+
+      - name: Set the version from the tag
+        run: node scripts/set-version.mjs "$GITHUB_REF_NAME"
+
+      - run: pnpm build
+
+      - name: Package the module
+        working-directory: dist
+        run: zip -r ../module.zip . -x "*.map" "templates/.gitkeep" "packs/*/LOCK" "packs/*/LOG" "packs/*/LOG.old"
+
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" module.zip dist/module.json --title "$GITHUB_REF_NAME" --generate-notes
