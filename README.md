@@ -20,6 +20,8 @@ The build writes the installable module to `dist/` (`module.json`, `module.js`, 
 | `pnpm build`      | Production build into `dist/`        |
 | `pnpm build:dev`  | Unminified development build         |
 | `pnpm watch`      | Rebuild on change (development mode) |
+| `pnpm test`       | Run the unit tests with Vitest       |
+| `pnpm test:watch` | Re-run the unit tests on change      |
 | `pnpm lint`       | Lint `src/` with ESLint              |
 | `pnpm lint:fix`   | Lint and fix                         |
 | `pnpm format`     | Check formatting with Prettier       |
