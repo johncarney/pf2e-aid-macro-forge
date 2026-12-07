@@ -2,7 +2,8 @@
 import type { SkillStatistic, SkilledActor } from "./pf2e.ts";
 
 export function actorWith(...skills: SkillStatistic[]): SkilledActor {
-  return { name: "Test Actor", skills: Object.fromEntries(skills.map((skill) => [skill.slug, skill])) };
+  const bySlug = Object.fromEntries(skills.map((skill) => [skill.slug, skill]));
+  return { name: "Test Actor", skills: bySlug, getStatistic: (slug) => bySlug[slug] ?? null };
 }
 
 export const skill = (slug: string, label: string, lore?: boolean): SkillStatistic => ({ slug, label, lore });

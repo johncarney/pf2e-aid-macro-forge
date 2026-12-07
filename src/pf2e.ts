@@ -3,6 +3,9 @@
  * so these describe only the properties we read.
  */
 
+/** A PF2e proficiency rank: 0 untrained, 1 trained, 2 expert, 3 master, 4 legendary. */
+export type ProficiencyRank = 0 | 1 | 2 | 3 | 4;
+
 /** A skill statistic, as found in `actor.skills`. */
 export interface SkillStatistic {
   /** The skill's identifier, such as `"athletics"` or `"warfare-lore"`. */
@@ -11,12 +14,16 @@ export interface SkillStatistic {
   label: string;
   /** Whether this is a Lore skill. */
   lore?: boolean;
+  /** The proficiency rank. NPCs have none. */
+  rank?: ProficiencyRank | null;
 }
 
 /** A PF2e actor with skills. */
 export interface SkilledActor {
   name: string;
   skills: Record<string, SkillStatistic>;
+  /** Any of the actor's statistics, such as a skill or `"perception"`. NPCs have no proficiency rank. */
+  getStatistic(slug: string): Pick<SkillStatistic, "rank"> | null;
 }
 
 /** A check's degree of success. */
