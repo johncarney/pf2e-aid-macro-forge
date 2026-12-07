@@ -2,6 +2,8 @@
   "PF2E_AID_MACRO_FORGE.title": "PF2e Aid Macro Forge",
   "PF2E_AID_MACRO_FORGE.CreateAidMacro.Title": "Create Aid Macro",
   "PF2E_AID_MACRO_FORGE.CreateAidMacro.Skill": "Skill",
+  "PF2E_AID_MACRO_FORGE.CreateAidMacro.Skills": "Skills",
+  "PF2E_AID_MACRO_FORGE.CreateAidMacro.Lores": "Lores",
   "PF2E_AID_MACRO_FORGE.CreateAidMacro.Create": "Create Macro",
   "PF2E_AID_MACRO_FORGE.CreateAidMacro.Cancel": "Cancel"
 }

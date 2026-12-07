@@ -12,7 +12,7 @@ export async function createAidMacro(actor: SkilledActor): Promise<void> {
   await foundry.applications.api.DialogV2.wait({
     id: `${MODULE_ID}-create-aid-macro`,
     window: { title: `${I18N}.Title` },
-    content: dialogContent(sortedSkills(actor)),
+    content: dialogContent(skillGroups(actor)),
     buttons: [
       { action: "create", label: `${I18N}.Create`, icon: "fa-solid fa-hand-holding-hand", default: true },
       { action: "cancel", label: `${I18N}.Cancel`, icon: "fa-solid fa-xmark" },
@@ -21,22 +21,28 @@ export async function createAidMacro(actor: SkilledActor): Promise<void> {
   });
 }
 
-/** The actor's skills: standard skills first, then Lore skills, each group in label order. */
-export function sortedSkills(actor: SkilledActor): SkillStatistic[] {
-  return Object.values(actor.skills).sort(
-    (a, b) => Number(!!a.lore) - Number(!!b.lore) || a.label.localeCompare(b.label, game.i18n?.lang),
-  );
+/** The actor's skills, split into standard skills and Lore skills, each in label order. */
+export function skillGroups(actor: SkilledActor): { skills: SkillStatistic[]; lores: SkillStatistic[] } {
+  const sorted = Object.values(actor.skills).sort((a, b) => a.label.localeCompare(b.label, game.i18n?.lang));
+  return { skills: sorted.filter((skill) => !skill.lore), lores: sorted.filter((skill) => skill.lore) };
 }
 
-function dialogContent(skills: SkillStatistic[]): string {
+function dialogContent({ skills, lores }: ReturnType<typeof skillGroups>): string {
   const { escapeHTML } = foundry.utils;
-  const options = skills
-    .map((skill) => `<option value="${escapeHTML(skill.slug)}">${escapeHTML(skill.label)}</option>`)
-    .join("");
+  const optionGroup = (label: string, groupSkills: SkillStatistic[]) => {
+    if (groupSkills.length === 0) return "";
+    const options = groupSkills
+      .map((skill) => `<option value="${escapeHTML(skill.slug)}">${escapeHTML(skill.label)}</option>`)
+      .join("");
+    return `<optgroup label="${escapeHTML(game.i18n!.localize(label))}">${options}</optgroup>`;
+  };
 
   return `
     <div class="form-group">
       <label for="${MODULE_ID}-skill">${game.i18n!.localize(`${I18N}.Skill`)}</label>
-      <select id="${MODULE_ID}-skill" name="skill">${options}</select>
+      <select id="${MODULE_ID}-skill" name="skill">
+        ${optionGroup(`${I18N}.Skills`, skills)}
+        ${optionGroup(`${I18N}.Lores`, lores)}
+      </select>
     </div>`;
 }
