@@ -158,27 +158,30 @@ describe("createAidMacro", () => {
 });
 
 describe("macroCommand", () => {
-  /** Run a macro command as Foundry would, with the given macro actor, and return the calls it makes to `aid`. */
-  function run(command: string, actor: SkilledActor | null): unknown[][] {
+  /**
+   * Run a macro command as Foundry would, with the given macro actor and event, and return the calls it makes to `aid`.
+   */
+  function run(command: string, actor: SkilledActor | null, event?: Event): unknown[][] {
     const aid = vi.fn();
     const modules = { get: (id: string) => (id === "pf2e-aid-macro-forge" ? { api: { aid } } : undefined) };
-    new Function("game", "actor", command)({ modules }, actor);
+    new Function("game", "actor", "event", command)({ modules }, actor, event);
     return aid.mock.calls;
   }
 
-  it("calls the module's aid function with the macro's actor and the skill's slug", () => {
+  it("calls the module's aid function with the macro's actor, the skill's slug and the macro's event", () => {
     const actor = actorWith(skill("athletics", "Athletics"));
+    const event = new Event("click");
 
-    expect(run(macroCommand("athletics"), actor)).toEqual([[actor, "athletics"]]);
+    expect(run(macroCommand("athletics"), actor, event)).toEqual([[actor, "athletics", { event }]]);
   });
 
-  it("passes on a null actor", () => {
-    expect(run(macroCommand("athletics"), null)).toEqual([[null, "athletics"]]);
+  it("passes on a null actor and a missing event", () => {
+    expect(run(macroCommand("athletics"), null)).toEqual([[null, "athletics", { event: undefined }]]);
   });
 
   it("passes a slug containing quotes, backslashes and newlines exactly, without running any of it", () => {
     const slug = `evil"); alert("pwned"); ("\\ '\n lore`;
 
-    expect(run(macroCommand(slug), null)).toEqual([[null, slug]]);
+    expect(run(macroCommand(slug), null)).toEqual([[null, slug, { event: undefined }]]);
   });
 });

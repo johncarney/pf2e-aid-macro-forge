@@ -45,6 +45,8 @@ export interface CheckAction {
     actors: SkilledActor[];
     /** The slug of the statistic to roll, such as `"athletics"` or `"perception"`. */
     statistic: string;
+    /** The event that started the action, whose modifier keys control the roll dialog and roll mode. */
+    event?: Event | null;
   }): Promise<ActionCheckResult[]>;
 }
 

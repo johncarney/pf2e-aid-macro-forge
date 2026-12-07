@@ -17,6 +17,17 @@ export interface AidResult {
   applied: boolean;
 }
 
+/** Options for {@link aid}. */
+export interface AidOptions {
+  /** The ally being aided. Defaults to the actor of the user's targeted token, if exactly one is targeted. */
+  target?: AidTarget | null;
+  /**
+   * The event that started the Aid, such as the click on a macro. The system reads its modifier keys: Shift reverses
+   * the user's "show check dialogs" setting, and Ctrl or Cmd makes the roll blind.
+   */
+  event?: Event | null;
+}
+
 /**
  * Aid an ally: roll the given skill using the PF2e system's Aid action, and apply the Aid effect to the ally. Aid
  * macros call this.
@@ -27,14 +38,14 @@ export interface AidResult {
  * @param actor - The aiding actor. Macros pass their `actor`: the selected token's actor, or else the user's assigned
  *                character, or else `null`.
  * @param skill - The skill's slug, such as `"athletics"`, `"perception"` or `"warfare-lore"`.
- * @param target - The ally being aided. Defaults to the actor of the user's targeted token, if exactly one is targeted.
+ * @param options - See {@link AidOptions}.
  * @returns The check, the bonus it grants and whether the effect was applied, or `undefined` if there was no actor or
  *          target, or the check was not rolled.
  */
 export async function aid(
   actor: SkilledActor | null | undefined,
   skill: string,
-  target: AidTarget | null | undefined = targetedActor(),
+  { target = targetedActor(), event }: AidOptions = {},
 ): Promise<AidResult | undefined> {
   if (!actor) {
     ui.notifications!.warn(game.i18n!.localize("PF2E_AID_MACRO_FORGE.Aid.NoActor"));
@@ -51,7 +62,7 @@ export async function aid(
     return undefined;
   }
 
-  const [check] = await action.use({ actors: [actor], statistic: skill });
+  const [check] = await action.use({ actors: [actor], statistic: skill, event });
   if (!check) return undefined;
 
   const bonus = aidBonus(check.outcome, actor.getStatistic(skill)?.rank);

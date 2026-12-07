@@ -33,15 +33,23 @@ describe("aid", () => {
   });
 
   it("rolls the skill for the actor using the system's Aid action", async () => {
-    await aid(actor, "athletics", ally);
+    await aid(actor, "athletics", { target: ally });
 
-    expect(use).toHaveBeenCalledExactlyOnceWith({ actors: [actor], statistic: "athletics" });
+    expect(use).toHaveBeenCalledExactlyOnceWith({ actors: [actor], statistic: "athletics", event: undefined });
+  });
+
+  it("passes the event that started the Aid to the system's Aid action", async () => {
+    const event = new Event("click");
+
+    await aid(actor, "athletics", { target: ally, event });
+
+    expect(use).toHaveBeenCalledExactlyOnceWith({ actors: [actor], statistic: "athletics", event });
   });
 
   it("applies the Aid effect, with the bonus the check grants, to the target", async () => {
     use.mockResolvedValue([check("criticalSuccess")]);
 
-    await aid(actor, "athletics", ally);
+    await aid(actor, "athletics", { target: ally });
 
     expect(applyAidEffect).toHaveBeenCalledExactlyOnceWith(ally, 3);
   });
@@ -51,11 +59,11 @@ describe("aid", () => {
     use.mockResolvedValue([success]);
     vi.mocked(applyAidEffect).mockResolvedValue(false);
 
-    expect(await aid(actor, "athletics", ally)).toEqual({ check: success, bonus: 1, applied: false });
+    expect(await aid(actor, "athletics", { target: ally })).toEqual({ check: success, bonus: 1, applied: false });
   });
 
   it("aids the actor of the user's targeted token by default", async () => {
-    await aid(actor, "athletics");
+    await aid(actor, "athletics", { event: new Event("click") });
 
     expect(applyAidEffect).toHaveBeenCalledExactlyOnceWith(ally, 1);
   });
@@ -63,7 +71,7 @@ describe("aid", () => {
   it("returns nothing, and applies nothing, when the check is not rolled", async () => {
     use.mockResolvedValue([]);
 
-    expect(await aid(actor, "athletics", ally)).toBeUndefined();
+    expect(await aid(actor, "athletics", { target: ally })).toBeUndefined();
     expect(applyAidEffect).not.toHaveBeenCalled();
   });
 
@@ -71,7 +79,7 @@ describe("aid", () => {
     ["null", null],
     ["undefined", undefined],
   ])("warns the user, and rolls nothing, when the actor is %s", async (_, noActor) => {
-    expect(await aid(noActor, "athletics", ally)).toBeUndefined();
+    expect(await aid(noActor, "athletics", { target: ally })).toBeUndefined();
 
     expect(warn).toHaveBeenCalledExactlyOnceWith("PF2E_AID_MACRO_FORGE.Aid.NoActor");
     expect(use).not.toHaveBeenCalled();
@@ -79,7 +87,7 @@ describe("aid", () => {
 
   describe("without a target", () => {
     it("warns the user, and rolls nothing, when the target is null", async () => {
-      expect(await aid(actor, "athletics", null)).toBeUndefined();
+      expect(await aid(actor, "athletics", { target: null })).toBeUndefined();
 
       expect(warn).toHaveBeenCalledExactlyOnceWith("PF2E_AID_MACRO_FORGE.Aid.NoTarget");
       expect(use).not.toHaveBeenCalled();
@@ -89,7 +97,7 @@ describe("aid", () => {
     it("warns the user, and rolls nothing, when the target is undefined and no token is targeted", async () => {
       targets.clear();
 
-      expect(await aid(actor, "athletics", undefined)).toBeUndefined();
+      expect(await aid(actor, "athletics", { target: undefined })).toBeUndefined();
 
       expect(warn).toHaveBeenCalledExactlyOnceWith("PF2E_AID_MACRO_FORGE.Aid.NoTarget");
       expect(use).not.toHaveBeenCalled();
@@ -117,7 +125,7 @@ describe("aid", () => {
   it("reports an error when the system has no Aid action", async () => {
     actions.delete("aid");
 
-    expect(await aid(actor, "athletics", ally)).toBeUndefined();
+    expect(await aid(actor, "athletics", { target: ally })).toBeUndefined();
     expect(error).toHaveBeenCalledExactlyOnceWith("PF2E_AID_MACRO_FORGE.Aid.NoAidAction");
   });
 });

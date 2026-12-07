@@ -8,7 +8,7 @@ const I18N = "PF2E_AID_MACRO_FORGE.CreateAidMacro";
  * Ask which skill to create an Aid macro for, and create it. Offers Perception and the given actor's skills, including
  * Lore skills, or Perception and the standard skills when there is no actor.
  *
- * The macro calls the module's `aid` function with the macro's actor and the skill's slug.
+ * The macro calls the module's `aid` function: see {@link macroCommand}.
  *
  * @returns The new macro, or `undefined` if the dialog was cancelled or closed.
  */
@@ -46,9 +46,15 @@ export async function createAidMacro(actor?: SkilledActor | null): Promise<Macro
   return macro;
 }
 
-/** The script for an Aid macro: call the module's `aid` function with the macro's actor and the skill's slug. */
+/**
+ * The script for an Aid macro: call the module's `aid` function with the macro's actor, the skill's slug and the event
+ * that ran the macro.
+ *
+ * Foundry passes `event` to a macro run from a chat link. From the hotbar it does not, so `event` is the browser's
+ * `window.event`: still the hotbar click, because the script reads it before anything is awaited.
+ */
 export function macroCommand(slug: string): string {
-  return `game.modules.get(${JSON.stringify(MODULE_ID)}).api.aid(actor, ${JSON.stringify(slug)});`;
+  return `game.modules.get(${JSON.stringify(MODULE_ID)}).api.aid(actor, ${JSON.stringify(slug)}, { event });`;
 }
 
 function dialogContent({ skills, lores }: SkillChoices): string {
