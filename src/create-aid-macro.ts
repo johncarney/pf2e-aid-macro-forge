@@ -1,54 +1,54 @@
 import { MODULE_ID } from "./constants.ts";
 import type { SkillStatistic, SkilledActor } from "./pf2e.ts";
+import { type SkillChoices, skillChoices } from "./skills.ts";
 
 const I18N = "PF2E_AID_MACRO_FORGE.CreateAidMacro";
 
 /**
- * Ask which skill to create an Aid macro for. Offers Perception and the given actor's skills, including Lore skills,
- * or Perception and the standard skills when there is no actor.
+ * Ask which skill to create an Aid macro for, and create it. Offers Perception and the given actor's skills, including
+ * Lore skills, or Perception and the standard skills when there is no actor.
  *
- * Creating the macro is not implemented yet: "Create Macro" only closes the dialog.
+ * The macro calls the module's `aid` function with the macro's actor and the skill's slug.
+ *
+ * @returns The new macro, or `undefined` if the dialog was cancelled or closed.
  */
-export async function createAidMacro(actor?: SkilledActor | null): Promise<void> {
-  await foundry.applications.api.DialogV2.wait({
+export async function createAidMacro(actor?: SkilledActor | null): Promise<Macro.Implementation | undefined> {
+  const choices = skillChoices(actor);
+  const result = await foundry.applications.api.DialogV2.wait({
     id: `${MODULE_ID}-create-aid-macro`,
     window: { title: `${I18N}.Title` },
-    content: dialogContent(skillChoices(actor)),
+    content: dialogContent(choices),
     buttons: [
-      { action: "create", label: `${I18N}.Create`, icon: "fa-solid fa-hand-holding-hand", default: true },
+      {
+        action: "create",
+        label: `${I18N}.Create`,
+        icon: "fa-solid fa-hand-holding-hand",
+        default: true,
+        callback: (_event, button) => ({
+          skill: (button.form!.elements.namedItem("skill") as HTMLSelectElement).value,
+        }),
+      },
       { action: "cancel", label: `${I18N}.Cancel`, icon: "fa-solid fa-xmark" },
     ],
     rejectClose: false,
   });
+  if (typeof result !== "object" || result === null) return undefined;
+
+  const skill = [...choices.skills, ...choices.lores].find((choice) => choice.slug === result.skill);
+  if (!skill) return undefined;
+
+  const macro = await foundry.documents.Macro.implementation.create({
+    name: game.i18n!.format(`${I18N}.MacroName`, { skill: skill.label }),
+    type: "script",
+    command: macroCommand(skill.slug),
+  });
+  if (macro) ui.notifications!.info(game.i18n!.format(`${I18N}.Created`, { name: macro.name }));
+  return macro;
 }
 
-/** The choices offered in the dialog. */
-export interface SkillChoices {
-  /** Perception, then the standard skills in label order. */
-  skills: SkillStatistic[];
-  /** Lore skills, in label order. */
-  lores: SkillStatistic[];
-}
-
-/** The skill choices for the given actor, or the standard skills when there is no actor. */
-export function skillChoices(actor?: SkilledActor | null): SkillChoices {
-  const available = actor ? Object.values(actor.skills) : standardSkills();
-  const byLabel = (a: SkillStatistic, b: SkillStatistic) => a.label.localeCompare(b.label, game.i18n?.lang);
-
-  return {
-    skills: [perception(), ...available.filter((skill) => !skill.lore).sort(byLabel)],
-    lores: available.filter((skill) => skill.lore).sort(byLabel),
-  };
-}
-
-/** The PF2e system's standard skills, with localized labels, in the system's order. */
-export function standardSkills(): SkillStatistic[] {
-  return Object.entries(CONFIG.PF2E.skills).map(([slug, { label }]) => ({ slug, label: game.i18n!.localize(label) }));
-}
-
-/** Perception, which can be used to Aid but is not one of an actor's skills in PF2e. */
-function perception(): SkillStatistic {
-  return { slug: "perception", label: game.i18n!.localize("PF2E.PerceptionLabel") };
+/** The script for an Aid macro: call the module's `aid` function with the macro's actor and the skill's slug. */
+export function macroCommand(slug: string): string {
+  return `game.modules.get(${JSON.stringify(MODULE_ID)}).api.aid(actor, ${JSON.stringify(slug)});`;
 }
 
 function dialogContent({ skills, lores }: SkillChoices): string {

@@ -1,100 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { createAidMacro, skillChoices, standardSkills } from "./create-aid-macro.ts";
-import type { SkillStatistic, SkilledActor } from "./pf2e.ts";
-
-function actorWith(...skills: SkillStatistic[]): SkilledActor {
-  return { name: "Test Actor", skills: Object.fromEntries(skills.map((skill) => [skill.slug, skill])) };
-}
-
-const skill = (slug: string, label: string, lore?: boolean): SkillStatistic => ({ slug, label, lore });
-
-/** The PF2e system's standard skills, deliberately not in label order. */
-const PF2E_CONFIG = {
-  PF2E: {
-    skills: {
-      thievery: { label: "PF2E.Skill.Thievery" },
-      arcana: { label: "PF2E.Skill.Arcana" },
-      society: { label: "PF2E.Skill.Society" },
-    },
-  },
-};
-
-const TRANSLATIONS: Record<string, string> = {
-  "PF2E.PerceptionLabel": "Perception",
-  "PF2E.Skill.Thievery": "Thievery",
-  "PF2E.Skill.Arcana": "Arcana",
-  "PF2E.Skill.Society": "Society",
-};
+import { createAidMacro, macroCommand } from "./create-aid-macro.ts";
+import type { SkilledActor } from "./pf2e.ts";
+import { actorWith, i18n, PF2E_CONFIG, skill } from "./test-helpers.ts";
 
 afterEach(() => {
   vi.unstubAllGlobals();
-});
-
-describe("skillChoices", () => {
-  beforeEach(() => {
-    vi.stubGlobal("game", { i18n: { lang: "en", localize: (key: string) => TRANSLATIONS[key] ?? key } });
-    vi.stubGlobal("CONFIG", PF2E_CONFIG);
-  });
-
-  const labels = (choices: { skills: SkillStatistic[]; lores: SkillStatistic[] }) => ({
-    skills: choices.skills.map((s) => s.label),
-    lores: choices.lores.map((s) => s.label),
-  });
-
-  it("offers Perception, then the actor's standard skills in label order, then its Lore skills in label order", () => {
-    const actor = actorWith(
-      skill("warfare-lore", "Warfare Lore", true),
-      skill("thievery", "Thievery", false),
-      skill("academia-lore", "Academia Lore", true),
-      skill("arcana", "Arcana", false),
-      skill("medicine", "Medicine", false),
-    );
-
-    expect(labels(skillChoices(actor))).toEqual({
-      skills: ["Perception", "Arcana", "Medicine", "Thievery"],
-      lores: ["Academia Lore", "Warfare Lore"],
-    });
-  });
-
-  it("offers Perception with the slug perception", () => {
-    expect(skillChoices(actorWith()).skills[0]).toEqual({ slug: "perception", label: "Perception" });
-  });
-
-  it("treats a skill without a lore flag as a standard skill", () => {
-    const actor = actorWith(skill("academia-lore", "Academia Lore", true), skill("thievery", "Thievery"));
-
-    expect(labels(skillChoices(actor))).toEqual({ skills: ["Perception", "Thievery"], lores: ["Academia Lore"] });
-  });
-
-  it("offers only Perception as a standard skill when the actor has only Lore skills", () => {
-    const actor = actorWith(skill("warfare-lore", "Warfare Lore", true), skill("academia-lore", "Academia Lore", true));
-
-    expect(labels(skillChoices(actor))).toEqual({ skills: ["Perception"], lores: ["Academia Lore", "Warfare Lore"] });
-  });
-
-  it("offers only Perception when the actor has no skills", () => {
-    expect(labels(skillChoices(actorWith()))).toEqual({ skills: ["Perception"], lores: [] });
-  });
-
-  it.each([
-    ["null", null],
-    ["undefined", undefined],
-  ])("offers Perception, then the system's standard skills in label order, when the actor is %s", (_, actor) => {
-    expect(labels(skillChoices(actor))).toEqual({ skills: ["Perception", "Arcana", "Society", "Thievery"], lores: [] });
-  });
-});
-
-describe("standardSkills", () => {
-  it("lists the system's standard skills with localized labels, in the system's order", () => {
-    vi.stubGlobal("CONFIG", PF2E_CONFIG);
-    vi.stubGlobal("game", { i18n: { localize: (key: string) => `localized ${key}` } });
-
-    expect(standardSkills()).toEqual([
-      { slug: "thievery", label: "localized PF2E.Skill.Thievery" },
-      { slug: "arcana", label: "localized PF2E.Skill.Arcana" },
-      { slug: "society", label: "localized PF2E.Skill.Society" },
-    ]);
-  });
 });
 
 describe("createAidMacro", () => {
@@ -104,16 +14,33 @@ describe("createAidMacro", () => {
     value.replace(/[&<>"']/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[ch]!);
 
   let wait: ReturnType<typeof vi.fn>;
+  let createMacro: ReturnType<typeof vi.fn>;
+  let notify: ReturnType<typeof vi.fn>;
 
   beforeEach(() => {
-    wait = vi.fn().mockResolvedValue("create");
-    vi.stubGlobal("game", { i18n: { lang: "en", localize: (key: string) => TRANSLATIONS[key] ?? key } });
+    wait = vi.fn().mockResolvedValue(null);
+    createMacro = vi.fn(async (data: { name: string }) => ({ ...data }));
+    notify = vi.fn();
+    vi.stubGlobal("game", { i18n });
+    vi.stubGlobal("ui", { notifications: { info: notify } });
     vi.stubGlobal("foundry", {
       utils: { escapeHTML },
       applications: { api: { DialogV2: { wait } } },
+      documents: { Macro: { implementation: { create: createMacro } } },
     });
     vi.stubGlobal("CONFIG", PF2E_CONFIG);
   });
+
+  /** Make the dialog behave as if the user chose the skill with this slug and pressed Create Macro. */
+  function choose(slug: string) {
+    wait.mockImplementation(
+      async (config: { buttons: { action: string; callback?: (...args: unknown[]) => unknown }[] }) => {
+        const create = config.buttons.find((button) => button.action === "create")!;
+        const form = { elements: { namedItem: (name: string) => (name === "skill" ? { value: slug } : null) } };
+        return create.callback!(new Event("submit"), { form });
+      },
+    );
+  }
 
   async function dialogContent(actor?: SkilledActor | null): Promise<string> {
     await createAidMacro(actor);
@@ -171,5 +98,87 @@ describe("createAidMacro", () => {
 
     expect(content).not.toContain("<script>");
     expect(content).toContain(`value="x&quot;&gt;&lt;script&gt;alert(1)&lt;/script&gt;"`);
+  });
+
+  it("creates a script macro for the chosen skill", async () => {
+    choose("thievery");
+
+    const macro = await createAidMacro(actorWith(skill("thievery", "Thievery"), skill("arcana", "Arcana")));
+
+    expect(createMacro).toHaveBeenCalledExactlyOnceWith({
+      name: "Aid: Thievery",
+      type: "script",
+      command: macroCommand("thievery"),
+    });
+    expect(macro).toMatchObject({ name: "Aid: Thievery" });
+  });
+
+  it("creates a macro for a Lore skill", async () => {
+    choose("warfare-lore");
+
+    await createAidMacro(actorWith(skill("warfare-lore", "Warfare Lore", true)));
+
+    expect(createMacro).toHaveBeenCalledWith(expect.objectContaining({ name: "Aid: Warfare Lore" }));
+  });
+
+  it("creates a macro for Perception", async () => {
+    choose("perception");
+
+    await createAidMacro(null);
+
+    expect(createMacro).toHaveBeenCalledWith(expect.objectContaining({ name: "Aid: Perception" }));
+  });
+
+  it("tells the user the macro was created", async () => {
+    choose("arcana");
+
+    await createAidMacro(null);
+
+    expect(notify).toHaveBeenCalledExactlyOnceWith('Created macro "Aid: Arcana".');
+  });
+
+  it.each([
+    ["is cancelled", "cancel"],
+    ["is closed", null],
+  ])("creates nothing when the dialog %s", async (_, result) => {
+    wait.mockResolvedValue(result);
+
+    expect(await createAidMacro(actorWith(skill("arcana", "Arcana")))).toBeUndefined();
+    expect(createMacro).not.toHaveBeenCalled();
+    expect(notify).not.toHaveBeenCalled();
+  });
+
+  it("does not report success when the macro is not created", async () => {
+    choose("arcana");
+    createMacro.mockResolvedValue(undefined);
+
+    expect(await createAidMacro(null)).toBeUndefined();
+    expect(notify).not.toHaveBeenCalled();
+  });
+});
+
+describe("macroCommand", () => {
+  /** Run a macro command as Foundry would, with the given macro actor, and return the calls it makes to `aid`. */
+  function run(command: string, actor: SkilledActor | null): unknown[][] {
+    const aid = vi.fn();
+    const modules = { get: (id: string) => (id === "pf2e-aid-macro-forge" ? { api: { aid } } : undefined) };
+    new Function("game", "actor", command)({ modules }, actor);
+    return aid.mock.calls;
+  }
+
+  it("calls the module's aid function with the macro's actor and the skill's slug", () => {
+    const actor = actorWith(skill("athletics", "Athletics"));
+
+    expect(run(macroCommand("athletics"), actor)).toEqual([[actor, "athletics"]]);
+  });
+
+  it("passes on a null actor", () => {
+    expect(run(macroCommand("athletics"), null)).toEqual([[null, "athletics"]]);
+  });
+
+  it("passes a slug containing quotes, backslashes and newlines exactly, without running any of it", () => {
+    const slug = `evil"); alert("pwned"); ("\\ '\n lore`;
+
+    expect(run(macroCommand(slug), null)).toEqual([[null, slug]]);
   });
 });

@@ -1,7 +1,8 @@
+import { aid } from "./aid.ts";
 import { MODULE_ID } from "./constants.ts";
 import { createAidMacro } from "./create-aid-macro.ts";
 
-const api = { createAidMacro };
+const api = { aid, createAidMacro };
 
 declare module "fvtt-types/configuration" {
   interface ModuleConfig {
