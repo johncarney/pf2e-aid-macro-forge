@@ -4,8 +4,8 @@ import type { SkillStatistic, SkilledActor } from "./pf2e.ts";
 const I18N = "PF2E_AID_MACRO_FORGE.CreateAidMacro";
 
 /**
- * Ask which skill to create an Aid macro for. Offers the given actor's skills, including Lore skills, or the standard
- * skills when there is no actor.
+ * Ask which skill to create an Aid macro for. Offers Perception and the given actor's skills, including Lore skills,
+ * or Perception and the standard skills when there is no actor.
  *
  * Creating the macro is not implemented yet: "Create Macro" only closes the dialog.
  */
@@ -13,7 +13,7 @@ export async function createAidMacro(actor?: SkilledActor | null): Promise<void>
   await foundry.applications.api.DialogV2.wait({
     id: `${MODULE_ID}-create-aid-macro`,
     window: { title: `${I18N}.Title` },
-    content: dialogContent(skillGroups(actor ? Object.values(actor.skills) : standardSkills())),
+    content: dialogContent(skillChoices(actor)),
     buttons: [
       { action: "create", label: `${I18N}.Create`, icon: "fa-solid fa-hand-holding-hand", default: true },
       { action: "cancel", label: `${I18N}.Cancel`, icon: "fa-solid fa-xmark" },
@@ -22,18 +22,36 @@ export async function createAidMacro(actor?: SkilledActor | null): Promise<void>
   });
 }
 
-/** The PF2e system's standard skills, with localized labels. */
+/** The choices offered in the dialog. */
+export interface SkillChoices {
+  /** Perception, then the standard skills in label order. */
+  skills: SkillStatistic[];
+  /** Lore skills, in label order. */
+  lores: SkillStatistic[];
+}
+
+/** The skill choices for the given actor, or the standard skills when there is no actor. */
+export function skillChoices(actor?: SkilledActor | null): SkillChoices {
+  const available = actor ? Object.values(actor.skills) : standardSkills();
+  const byLabel = (a: SkillStatistic, b: SkillStatistic) => a.label.localeCompare(b.label, game.i18n?.lang);
+
+  return {
+    skills: [perception(), ...available.filter((skill) => !skill.lore).sort(byLabel)],
+    lores: available.filter((skill) => skill.lore).sort(byLabel),
+  };
+}
+
+/** The PF2e system's standard skills, with localized labels, in the system's order. */
 export function standardSkills(): SkillStatistic[] {
   return Object.entries(CONFIG.PF2E.skills).map(([slug, { label }]) => ({ slug, label: game.i18n!.localize(label) }));
 }
 
-/** Skills split into standard skills and Lore skills, each in label order. */
-export function skillGroups(skills: SkillStatistic[]): { skills: SkillStatistic[]; lores: SkillStatistic[] } {
-  const sorted = [...skills].sort((a, b) => a.label.localeCompare(b.label, game.i18n?.lang));
-  return { skills: sorted.filter((skill) => !skill.lore), lores: sorted.filter((skill) => skill.lore) };
+/** Perception, which can be used to Aid but is not one of an actor's skills in PF2e. */
+function perception(): SkillStatistic {
+  return { slug: "perception", label: game.i18n!.localize("PF2E.PerceptionLabel") };
 }
 
-function dialogContent({ skills, lores }: ReturnType<typeof skillGroups>): string {
+function dialogContent({ skills, lores }: SkillChoices): string {
   const { escapeHTML } = foundry.utils;
   const optionGroup = (label: string, groupSkills: SkillStatistic[]) => {
     if (groupSkills.length === 0) return "";
