@@ -12,19 +12,23 @@ describe("aid", () => {
   const check = (outcome: DegreeOfSuccess) => ({ actor, outcome, roll: { total: 17 } });
 
   let use: ReturnType<typeof vi.fn>;
-  let actions: Map<string, { use: typeof use }>;
+  let actions: Map<string, { use: typeof use; difficultyClass?: { value: number } }>;
+  let wait: ReturnType<typeof vi.fn>;
   let targets: Set<{ actor: unknown }>;
   let warn: ReturnType<typeof vi.fn>;
   let error: ReturnType<typeof vi.fn>;
 
   beforeEach(() => {
     use = vi.fn().mockResolvedValue([check("success")]);
-    actions = new Map([["aid", { use }]]);
+    actions = new Map([["aid", { use, difficultyClass: { value: 15 } }]]);
+    wait = vi.fn();
+    enterDC(15);
     targets = new Set([{ actor: ally }]);
     warn = vi.fn();
     error = vi.fn();
     vi.stubGlobal("game", { i18n, pf2e: { actions }, user: { targets } });
     vi.stubGlobal("ui", { notifications: { warn, error } });
+    vi.stubGlobal("foundry", { applications: { api: { DialogV2: { wait } } } });
     vi.mocked(applyAidEffect).mockReset().mockResolvedValue(true);
   });
 
@@ -32,10 +36,29 @@ describe("aid", () => {
     vi.unstubAllGlobals();
   });
 
+  /** Make the DC dialog behave as if the user entered this value and pressed Aid. */
+  function enterDC(valueAsNumber: number) {
+    wait.mockImplementation(
+      async (config: { buttons: { action: string; callback?: (...args: unknown[]) => unknown }[] }) => {
+        const aidButton = config.buttons.find((button) => button.action === "aid")!;
+        const form = { elements: { namedItem: (name: string) => (name === "dc" ? { valueAsNumber } : null) } };
+        return aidButton.callback!(new Event("submit"), { form });
+      },
+    );
+  }
+
+  /** The DC the dialog offered. */
+  const offeredDC = () => /name="dc"[^>]*value="([^"]*)"/.exec(wait.mock.calls[0]![0].content)?.[1];
+
   it("rolls the skill for the actor using the system's Aid action", async () => {
     await aid(actor, "athletics", { target: ally });
 
-    expect(use).toHaveBeenCalledExactlyOnceWith({ actors: [actor], statistic: "athletics", event: undefined });
+    expect(use).toHaveBeenCalledExactlyOnceWith({
+      actors: [actor],
+      statistic: "athletics",
+      event: undefined,
+      difficultyClass: 15,
+    });
   });
 
   it("passes the event that started the Aid to the system's Aid action", async () => {
@@ -43,7 +66,68 @@ describe("aid", () => {
 
     await aid(actor, "athletics", { target: ally, event });
 
-    expect(use).toHaveBeenCalledExactlyOnceWith({ actors: [actor], statistic: "athletics", event });
+    expect(use).toHaveBeenCalledWith(expect.objectContaining({ event }));
+  });
+
+  describe("DC dialog", () => {
+    it("offers the system's Aid DC", async () => {
+      actions.get("aid")!.difficultyClass = { value: 17 };
+
+      await aid(actor, "athletics", { target: ally });
+
+      expect(offeredDC()).toBe("17");
+    });
+
+    it("offers DC 15 when the system's Aid action has no DC", async () => {
+      delete actions.get("aid")!.difficultyClass;
+
+      await aid(actor, "athletics", { target: ally });
+
+      expect(offeredDC()).toBe("15");
+    });
+
+    it("rolls against the DC the user enters", async () => {
+      enterDC(20);
+
+      await aid(actor, "athletics", { target: ally });
+
+      expect(use).toHaveBeenCalledWith(expect.objectContaining({ difficultyClass: 20 }));
+    });
+
+    it("rounds a fractional DC", async () => {
+      enterDC(18.6);
+
+      await aid(actor, "athletics", { target: ally });
+
+      expect(use).toHaveBeenCalledWith(expect.objectContaining({ difficultyClass: 19 }));
+    });
+
+    it("uses the offered DC when the field is left empty", async () => {
+      enterDC(NaN);
+
+      await aid(actor, "athletics", { target: ally });
+
+      expect(use).toHaveBeenCalledWith(expect.objectContaining({ difficultyClass: 15 }));
+    });
+
+    it.each([
+      ["cancelled", "cancel"],
+      ["closed", null],
+    ])("rolls nothing, and applies nothing, when the dialog is %s", async (_, result) => {
+      wait.mockReset().mockResolvedValue(result);
+
+      expect(await aid(actor, "athletics", { target: ally })).toBeUndefined();
+
+      expect(use).not.toHaveBeenCalled();
+      expect(applyAidEffect).not.toHaveBeenCalled();
+    });
+
+    it("is not shown when there is no actor or no target", async () => {
+      await aid(null, "athletics", { target: ally });
+      await aid(actor, "athletics", { target: null });
+
+      expect(wait).not.toHaveBeenCalled();
+    });
   });
 
   it("applies the Aid effect, with the bonus the check grants, to the target", async () => {

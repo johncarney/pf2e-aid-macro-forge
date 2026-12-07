@@ -41,12 +41,16 @@ export interface ActionCheckResult {
 
 /** A PF2e action that makes a check, such as `game.pf2e.actions.get("aid")`. */
 export interface CheckAction {
+  /** The action's DC, if it has a standard one, such as Aid's DC 15. */
+  difficultyClass?: { value: number } | null;
   use(options: {
     actors: SkilledActor[];
     /** The slug of the statistic to roll, such as `"athletics"` or `"perception"`. */
     statistic: string;
     /** The event that started the action, whose modifier keys control the roll dialog and roll mode. */
     event?: Event | null;
+    /** The DC to roll against, in place of the action's own. */
+    difficultyClass?: number;
   }): Promise<ActionCheckResult[]>;
 }
 
