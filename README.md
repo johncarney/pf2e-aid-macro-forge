@@ -13,21 +13,24 @@ pnpm install
 pnpm build
 ```
 
-The build writes the installable module to `dist/` (`module.json`, `module.js`, language files and templates).
+The build writes the installable module to `dist/` (`module.json`, `module.js`, language files, templates and compendium packs).
 
-| Script            | Purpose                              |
-| ----------------- | ------------------------------------ |
-| `pnpm build`      | Production build into `dist/`        |
-| `pnpm build:dev`  | Unminified development build         |
-| `pnpm watch`      | Rebuild on change (development mode) |
-| `pnpm test`       | Run the unit tests with Vitest       |
-| `pnpm test:watch` | Re-run the unit tests on change      |
-| `pnpm lint`       | Lint `src/` with ESLint              |
-| `pnpm lint:fix`   | Lint and fix                         |
-| `pnpm format`     | Check formatting with Prettier       |
-| `pnpm format:fix` | Format with Prettier                 |
-| `pnpm typecheck`  | Type-check with TypeScript           |
-| `pnpm clean`      | Remove `dist/`                       |
+Compendium packs are kept as JSON in `packs/<pack-name>/` and compiled into `dist/packs/`. Stop Foundry before building them: Foundry keeps a world's packs open while it runs.
+
+| Script             | Purpose                              |
+| ------------------ | ------------------------------------ |
+| `pnpm build`       | Production build into `dist/`        |
+| `pnpm build:dev`   | Unminified development build         |
+| `pnpm watch`       | Rebuild on change (development mode) |
+| `pnpm build:packs` | Compile the compendium packs only    |
+| `pnpm test`        | Run the unit tests with Vitest       |
+| `pnpm test:watch`  | Re-run the unit tests on change      |
+| `pnpm lint`        | Lint `src/` with ESLint              |
+| `pnpm lint:fix`    | Lint and fix                         |
+| `pnpm format`      | Check formatting with Prettier       |
+| `pnpm format:fix`  | Format with Prettier                 |
+| `pnpm typecheck`   | Type-check with TypeScript           |
+| `pnpm clean`       | Remove `dist/`                       |
 
 ### Loading in Foundry
 
@@ -37,7 +40,7 @@ Symlink `dist/` into your Foundry data directory's `modules/` folder under the m
 ln -s "$PWD/dist" /path/to/FoundryData/Data/modules/pf2e-aid-macro-forge
 ```
 
-Run `pnpm watch` while developing; reload Foundry to pick up changes.
+Run `pnpm watch` while developing; reload Foundry to pick up changes. `pnpm watch` does not rebuild the compendium packs: run `pnpm build:packs` after changing them, with Foundry stopped.
 
 ## Acknowledgements
 

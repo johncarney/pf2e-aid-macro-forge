@@ -21,6 +21,26 @@
       "path": "lang/en.json"
     }
   ],
+  "packs": [
+    {
+      "name": "macros",
+      "label": "Macros",
+      "path": "packs/macros",
+      "type": "Macro",
+      "system": "pf2e",
+      "ownership": {
+        "PLAYER": "OBSERVER",
+        "ASSISTANT": "OWNER"
+      }
+    }
+  ],
+  "packFolders": [
+    {
+      "name": "Aid Macro Forge",
+      "sorting": "m",
+      "packs": ["macros"]
+    }
+  ],
   "relationships": {
     "systems": [
       {

@@ -9,7 +9,8 @@ export default defineConfig(({ mode }) => {
     publicDir: "../static",
     build: {
       outDir: "../dist",
-      emptyOutDir: true,
+      // Only production builds start from an empty dist/, so development rebuilds keep the compiled packs.
+      emptyOutDir: isProduction,
       sourcemap: true,
       minify: isProduction,
       lib: {

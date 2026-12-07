@@ -1,0 +1,13 @@
+{
+  "_id": "qpttizDHN1NL8nWH",
+  "_key": "!macros!qpttizDHN1NL8nWH",
+  "name": "Create Aid Macro",
+  "type": "script",
+  "img": "icons/skills/social/diplomacy-handshake-yellow.webp",
+  "command": "game.modules.get(\"pf2e-aid-macro-forge\").api.createAidMacro(actor);",
+  "scope": "global",
+  "folder": null,
+  "sort": 0,
+  "ownership": { "default": 2 },
+  "flags": {}
+}
