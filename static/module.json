@@ -1,0 +1,33 @@
+{
+  "id": "pf2e-aid-macro-forge",
+  "title": "PF2e Aid Macro Forge",
+  "description": "Generate skill-specific Aid macros for the Pathfinder Second Edition system.",
+  "authors": [
+    {
+      "name": "John Carney"
+    }
+  ],
+  "version": "0.1.0",
+  "compatibility": {
+    "minimum": "13",
+    "verified": "14"
+  },
+  "esmodules": ["module.js"],
+  "styles": [],
+  "languages": [
+    {
+      "lang": "en",
+      "name": "English",
+      "path": "lang/en.json"
+    }
+  ],
+  "relationships": {
+    "systems": [
+      {
+        "id": "pf2e",
+        "type": "system"
+      }
+    ],
+    "requires": []
+  }
+}

@@ -20,3 +20,12 @@ coverage/
 .DS_Store
 Thumbs.db
 *.swp
+
+# Editors
+.idea/
+.vs/
+.vscode/
+*.iml
+
+# Foundry
+foundryconfig.json

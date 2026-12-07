@@ -4,6 +4,39 @@ A [Foundry VTT](https://foundryvtt.com/) module for the Pathfinder Second Editio
 
 > **Status:** Placeholder. This project is in early setup and is not yet usable.
 
+## Development
+
+Prerequisites: Node.js >= 22, pnpm >= 10.
+
+```sh
+pnpm install
+pnpm build
+```
+
+The build writes the installable module to `dist/` (`module.json`, `module.js`, language files and templates).
+
+| Script            | Purpose                              |
+| ----------------- | ------------------------------------ |
+| `pnpm build`      | Production build into `dist/`        |
+| `pnpm build:dev`  | Unminified development build         |
+| `pnpm watch`      | Rebuild on change (development mode) |
+| `pnpm lint`       | Lint `src/` with ESLint              |
+| `pnpm lint:fix`   | Lint and fix                         |
+| `pnpm format`     | Check formatting with Prettier       |
+| `pnpm format:fix` | Format with Prettier                 |
+| `pnpm typecheck`  | Type-check with TypeScript           |
+| `pnpm clean`      | Remove `dist/`                       |
+
+### Loading in Foundry
+
+Symlink `dist/` into your Foundry data directory's `modules/` folder under the module's ID, then enable **PF2e Aid Macro Forge** in a PF2e world:
+
+```sh
+ln -s "$PWD/dist" /path/to/FoundryData/Data/modules/pf2e-aid-macro-forge
+```
+
+Run `pnpm watch` while developing; reload Foundry to pick up changes.
+
 ## Acknowledgements
 
 Inspired by the Aid macro in [PF2e Macros](https://github.com/reyzor1991/pf2e-macros) by reyzor1991.
