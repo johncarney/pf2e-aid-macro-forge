@@ -1,7 +1,17 @@
-const MODULE_ID = "pf2e-aid-macro-forge";
+import { MODULE_ID } from "./constants.ts";
+import { createAidMacro } from "./create-aid-macro.ts";
+
+const api = { createAidMacro };
+
+declare module "fvtt-types/configuration" {
+  interface ModuleConfig {
+    "pf2e-aid-macro-forge": { api: typeof api };
+  }
+}
 
 Hooks.once("init", () => {
   console.log(`${MODULE_ID} | Initializing module`);
+  game.modules!.get(MODULE_ID)!.api = api;
 });
 
 Hooks.once("ready", () => {
