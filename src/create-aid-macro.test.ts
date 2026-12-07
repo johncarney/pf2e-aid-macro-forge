@@ -108,6 +108,7 @@ describe("createAidMacro", () => {
     expect(createMacro).toHaveBeenCalledExactlyOnceWith({
       name: "Aid: Thievery",
       type: "script",
+      img: "icons/tools/hand/lockpicks-steel-grey.webp",
       command: macroCommand("thievery"),
     });
     expect(macro).toMatchObject({ name: "Aid: Thievery" });
@@ -118,7 +119,12 @@ describe("createAidMacro", () => {
 
     await createAidMacro(actorWith(skill("warfare-lore", "Warfare Lore", true)));
 
-    expect(createMacro).toHaveBeenCalledWith(expect.objectContaining({ name: "Aid: Warfare Lore" }));
+    expect(createMacro).toHaveBeenCalledWith(
+      expect.objectContaining({
+        name: "Aid: Warfare Lore",
+        img: "icons/sundries/books/book-embossed-bound-brown.webp",
+      }),
+    );
   });
 
   it("creates a macro for Perception", async () => {

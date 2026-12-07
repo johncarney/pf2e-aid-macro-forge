@@ -1,4 +1,5 @@
 import { MODULE_ID } from "./constants.ts";
+import { aidMacroIcon } from "./macro-icons.ts";
 import type { SkillStatistic, SkilledActor } from "./pf2e.ts";
 import { type SkillChoices, skillChoices } from "./skills.ts";
 
@@ -40,6 +41,7 @@ export async function createAidMacro(actor?: SkilledActor | null): Promise<Macro
   const macro = await foundry.documents.Macro.implementation.create({
     name: game.i18n!.format(`${I18N}.MacroName`, { skill: skill.label }),
     type: "script",
+    img: aidMacroIcon(skill),
     command: macroCommand(skill.slug),
   });
   if (macro) ui.notifications!.info(game.i18n!.format(`${I18N}.Created`, { name: macro.name }));
