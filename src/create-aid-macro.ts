@@ -6,12 +6,13 @@ import { type SkillChoices, skillChoices } from "./skills.ts";
 const I18N = "PF2E_AID_MACRO_FORGE.CreateAidMacro";
 
 /**
- * Ask which skill to create an Aid macro for, and create it. Offers Perception and the given actor's skills, including
+ * Ask which skill to create an Aid macro for, and create it. If the user already owns a macro with the Aid macro's
+ * name, update its script and icon instead of creating a duplicate. Offers Perception and the given actor's skills, including
  * Lore skills, or Perception and the standard skills when there is no actor.
  *
  * The macro calls the module's `aid` function: see {@link macroCommand}.
  *
- * @returns The new macro, or `undefined` if the dialog was cancelled or closed.
+ * @returns The new or updated macro, or `undefined` if the dialog was cancelled or closed.
  */
 export async function createAidMacro(actor?: SkilledActor | null): Promise<Macro.Implementation | undefined> {
   const choices = skillChoices(actor);
@@ -38,12 +39,17 @@ export async function createAidMacro(actor?: SkilledActor | null): Promise<Macro
   const skill = [...choices.skills, ...choices.lores].find((choice) => choice.slug === result.skill);
   if (!skill) return undefined;
 
-  const macro = await foundry.documents.Macro.implementation.create({
-    name: game.i18n!.format(`${I18N}.MacroName`, { skill: skill.label }),
-    type: "script",
-    img: aidMacroIcon(skill),
-    command: macroCommand(skill.slug),
-  });
+  const name = game.i18n!.format(`${I18N}.MacroName`, { skill: skill.label });
+  const data = { type: "script" as const, img: aidMacroIcon(skill), command: macroCommand(skill.slug) };
+
+  const existing = game.macros!.find((macro) => macro.name === name && macro.isOwner);
+  if (existing) {
+    await existing.update(data);
+    ui.notifications!.info(game.i18n!.format(`${I18N}.Updated`, { name }));
+    return existing;
+  }
+
+  const macro = await foundry.documents.Macro.implementation.create({ name, ...data });
   if (macro) ui.notifications!.info(game.i18n!.format(`${I18N}.Created`, { name: macro.name }));
   return macro;
 }

@@ -8,6 +8,7 @@
   "PF2E_AID_MACRO_FORGE.CreateAidMacro.Cancel": "Cancel",
   "PF2E_AID_MACRO_FORGE.CreateAidMacro.MacroName": "Aid: {skill}",
   "PF2E_AID_MACRO_FORGE.CreateAidMacro.Created": "Created macro \"{name}\".",
+  "PF2E_AID_MACRO_FORGE.CreateAidMacro.Updated": "Updated macro \"{name}\".",
   "PF2E_AID_MACRO_FORGE.Aid.Title": "Aid",
   "PF2E_AID_MACRO_FORGE.Aid.DC": "DC",
   "PF2E_AID_MACRO_FORGE.Aid.Aid": "Aid",

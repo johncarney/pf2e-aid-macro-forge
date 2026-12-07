@@ -26,6 +26,7 @@ const TRANSLATIONS: Record<string, string> = {
   "PF2E.Skill.Society": "Society",
   "PF2E_AID_MACRO_FORGE.CreateAidMacro.MacroName": "Aid: {skill}",
   "PF2E_AID_MACRO_FORGE.CreateAidMacro.Created": 'Created macro "{name}".',
+  "PF2E_AID_MACRO_FORGE.CreateAidMacro.Updated": 'Updated macro "{name}".',
 };
 
 /** A stand-in for `game.i18n` that knows the translations above and returns unknown keys unchanged. */

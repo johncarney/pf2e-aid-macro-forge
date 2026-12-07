@@ -16,12 +16,14 @@ describe("createAidMacro", () => {
   let wait: ReturnType<typeof vi.fn>;
   let createMacro: ReturnType<typeof vi.fn>;
   let notify: ReturnType<typeof vi.fn>;
+  let macros: { name: string; isOwner: boolean; update: ReturnType<typeof vi.fn> }[];
 
   beforeEach(() => {
+    macros = [];
     wait = vi.fn().mockResolvedValue(null);
     createMacro = vi.fn(async (data: { name: string }) => ({ ...data }));
     notify = vi.fn();
-    vi.stubGlobal("game", { i18n });
+    vi.stubGlobal("game", { i18n, macros });
     vi.stubGlobal("ui", { notifications: { info: notify } });
     vi.stubGlobal("foundry", {
       utils: { escapeHTML },
@@ -160,6 +162,57 @@ describe("createAidMacro", () => {
 
     expect(await createAidMacro(null)).toBeUndefined();
     expect(notify).not.toHaveBeenCalled();
+  });
+
+  describe("when the user already has an Aid macro for the skill", () => {
+    const existingMacro = (name: string, isOwner: boolean) => ({ name, isOwner, update: vi.fn() });
+
+    it("updates the macro's script and icon instead of creating another", async () => {
+      const existing = existingMacro("Aid: Thievery", true);
+      macros.push(existingMacro("Aid: Arcana", true), existing);
+      choose("thievery");
+
+      const macro = await createAidMacro(actorWith(skill("thievery", "Thievery")));
+
+      expect(existing.update).toHaveBeenCalledExactlyOnceWith({
+        type: "script",
+        img: "icons/tools/hand/lockpicks-steel-grey.webp",
+        command: macroCommand("thievery"),
+      });
+      expect(createMacro).not.toHaveBeenCalled();
+      expect(macro).toBe(existing);
+    });
+
+    it("tells the user the macro was updated", async () => {
+      macros.push(existingMacro("Aid: Thievery", true));
+      choose("thievery");
+
+      await createAidMacro(actorWith(skill("thievery", "Thievery")));
+
+      expect(notify).toHaveBeenCalledExactlyOnceWith('Updated macro "Aid: Thievery".');
+    });
+
+    it("creates a new macro when the only one with that name belongs to someone else", async () => {
+      const othersMacro = existingMacro("Aid: Thievery", false);
+      macros.push(othersMacro);
+      choose("thievery");
+
+      await createAidMacro(actorWith(skill("thievery", "Thievery")));
+
+      expect(othersMacro.update).not.toHaveBeenCalled();
+      expect(createMacro).toHaveBeenCalledWith(expect.objectContaining({ name: "Aid: Thievery" }));
+    });
+
+    it("creates a new macro when no macro has that name", async () => {
+      const arcana = existingMacro("Aid: Arcana", true);
+      macros.push(arcana);
+      choose("thievery");
+
+      await createAidMacro(actorWith(skill("thievery", "Thievery")));
+
+      expect(arcana.update).not.toHaveBeenCalled();
+      expect(createMacro).toHaveBeenCalledWith(expect.objectContaining({ name: "Aid: Thievery" }));
+    });
   });
 });
 
