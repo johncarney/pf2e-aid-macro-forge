@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { createAidMacro, skillGroups } from "./create-aid-macro.ts";
+import { createAidMacro, skillGroups, standardSkills } from "./create-aid-macro.ts";
 import type { SkillStatistic, SkilledActor } from "./pf2e.ts";
 
 function actorWith(...skills: SkillStatistic[]): SkilledActor {
@@ -17,40 +17,54 @@ describe("skillGroups", () => {
     vi.stubGlobal("game", { i18n: { lang: "en" } });
   });
 
-  const labels = (actor: SkilledActor) => {
-    const { skills, lores } = skillGroups(actor);
-    return { skills: skills.map((s) => s.label), lores: lores.map((s) => s.label) };
+  const labels = (skills: SkillStatistic[]) => {
+    const { skills: standard, lores } = skillGroups(skills);
+    return { skills: standard.map((s) => s.label), lores: lores.map((s) => s.label) };
   };
 
   it("splits standard skills from Lore skills, each group in label order", () => {
-    const actor = actorWith(
+    const skills = [
       skill("warfare-lore", "Warfare Lore", true),
       skill("thievery", "Thievery", false),
       skill("academia-lore", "Academia Lore", true),
       skill("arcana", "Arcana", false),
       skill("medicine", "Medicine", false),
-    );
+    ];
 
-    expect(labels(actor)).toEqual({
+    expect(labels(skills)).toEqual({
       skills: ["Arcana", "Medicine", "Thievery"],
       lores: ["Academia Lore", "Warfare Lore"],
     });
   });
 
   it("treats a skill without a lore flag as a standard skill", () => {
-    const actor = actorWith(skill("academia-lore", "Academia Lore", true), skill("thievery", "Thievery"));
+    const skills = [skill("academia-lore", "Academia Lore", true), skill("thievery", "Thievery")];
 
-    expect(labels(actor)).toEqual({ skills: ["Thievery"], lores: ["Academia Lore"] });
+    expect(labels(skills)).toEqual({ skills: ["Thievery"], lores: ["Academia Lore"] });
   });
 
-  it("handles an actor with only Lore skills", () => {
-    const actor = actorWith(skill("warfare-lore", "Warfare Lore", true), skill("academia-lore", "Academia Lore", true));
+  it("handles only Lore skills", () => {
+    const skills = [skill("warfare-lore", "Warfare Lore", true), skill("academia-lore", "Academia Lore", true)];
 
-    expect(labels(actor)).toEqual({ skills: [], lores: ["Academia Lore", "Warfare Lore"] });
+    expect(labels(skills)).toEqual({ skills: [], lores: ["Academia Lore", "Warfare Lore"] });
   });
 
-  it("returns empty groups for an actor with no skills", () => {
-    expect(skillGroups(actorWith())).toEqual({ skills: [], lores: [] });
+  it("returns empty groups for no skills", () => {
+    expect(skillGroups([])).toEqual({ skills: [], lores: [] });
+  });
+});
+
+describe("standardSkills", () => {
+  it("lists the system's standard skills with localized labels", () => {
+    vi.stubGlobal("CONFIG", {
+      PF2E: { skills: { acrobatics: { label: "PF2E.Skill.Acrobatics" }, arcana: { label: "PF2E.Skill.Arcana" } } },
+    });
+    vi.stubGlobal("game", { i18n: { localize: (key: string) => `localized ${key}` } });
+
+    expect(standardSkills()).toEqual([
+      { slug: "acrobatics", label: "localized PF2E.Skill.Acrobatics" },
+      { slug: "arcana", label: "localized PF2E.Skill.Arcana" },
+    ]);
   });
 });
 
@@ -69,9 +83,12 @@ describe("createAidMacro", () => {
       utils: { escapeHTML },
       applications: { api: { DialogV2: { wait } } },
     });
+    vi.stubGlobal("CONFIG", {
+      PF2E: { skills: { thievery: { label: "PF2E.Skill.Thievery" }, arcana: { label: "PF2E.Skill.Arcana" } } },
+    });
   });
 
-  async function dialogContent(actor: SkilledActor): Promise<string> {
+  async function dialogContent(actor?: SkilledActor | null): Promise<string> {
     await createAidMacro(actor);
     expect(wait).toHaveBeenCalledOnce();
     return wait.mock.calls[0]![0].content;
@@ -140,5 +157,22 @@ describe("createAidMacro", () => {
 
     expect(content).not.toContain("<script>");
     expect(content).toContain(`value="x&quot;&gt;&lt;script&gt;alert(1)&lt;/script&gt;"`);
+  });
+
+  it.each([
+    ["null", null],
+    ["undefined", undefined],
+  ])("offers the standard skills, and no Lores group, when the actor is %s", async (_, actor) => {
+    const content = await dialogContent(actor);
+
+    expect(optionGroups(content)).toEqual([
+      {
+        label: "PF2E_AID_MACRO_FORGE.CreateAidMacro.Skills",
+        options: [
+          ["arcana", "PF2E.Skill.Arcana"],
+          ["thievery", "PF2E.Skill.Thievery"],
+        ],
+      },
+    ]);
   });
 });

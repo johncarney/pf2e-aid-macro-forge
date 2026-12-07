@@ -18,3 +18,18 @@ export interface SkilledActor {
   name: string;
   skills: Record<string, SkillStatistic>;
 }
+
+/** A standard skill's entry in `CONFIG.PF2E.skills`. */
+export interface SkillConfig {
+  /** The localization key of the skill's display name, such as `"PF2E.Skill.Acrobatics"`. */
+  label: string;
+}
+
+declare global {
+  interface CONFIG {
+    PF2E: {
+      /** The standard skills, keyed by slug. */
+      skills: Record<string, SkillConfig>;
+    };
+  }
+}
