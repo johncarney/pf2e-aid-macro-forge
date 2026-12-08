@@ -2,7 +2,7 @@
 
 A [Foundry VTT](https://foundryvtt.com/) module for the Pathfinder Second Edition (PF2e) system that makes macros for the Aid reaction. Pick a skill once, and get a hotbar macro that rolls Aid with that skill and applies the bonus or penalty to the ally you're helping.
 
-> **Status:** Pre-release, for testing. Expect rough edges, and expect Aid macros made by one test version to need recreating in the next.
+> **This module is redundant.** Its Create Aid Macro feature is now part of [PF2e Macros](https://foundryvtt.com/packages/pf2e-macros). Please use that module instead: this one will not be developed further.
 
 ## Requirements
 

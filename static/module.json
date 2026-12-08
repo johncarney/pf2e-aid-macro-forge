@@ -1,7 +1,7 @@
 {
   "id": "pf2e-aid-macro-forge",
   "title": "PF2e Aid Macro Forge",
-  "description": "Generate skill-specific Aid macros for the Pathfinder Second Edition system.",
+  "description": "Redundant: this module's Create Aid Macro feature is now part of <a href=\"https://foundryvtt.com/packages/pf2e-macros\">PF2e Macros</a>. Please use that module instead.",
   "authors": [
     {
       "name": "John Carney"
